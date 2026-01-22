@@ -1,0 +1,5 @@
+export { default as CharacteristicsComparison } from './CharacteristicsComparison'
+export { default as CompareHeader } from './CompareHeader'
+export { default as CompareLegend } from './CompareLegend'
+export { default as OverallResult } from './OverallResult'
+export { default as ProductImages } from './ProductImages'
