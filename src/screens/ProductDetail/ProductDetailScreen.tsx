@@ -1,31 +1,34 @@
 import CustomText from 'components/common/CustomText'
+import { useAppDispatch, useAppSelector } from 'hooks/redux'
 import { useColors } from 'hooks/useColors'
 import { useStyles } from 'hooks/useStyles'
-import React, { useState } from 'react'
-import { Dimensions, ScrollView, TouchableOpacity, View } from 'react-native'
+import React, { useEffect } from 'react'
+import {
+  ActivityIndicator,
+  Dimensions,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import FastImage from 'react-native-fast-image'
-import Carousel from 'react-native-reanimated-carousel'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { s } from 'react-native-size-matters/extend'
 import R from 'res'
+import { getProductDetailAction } from 'state/product/action'
+import { getProductSelector } from 'state/product/selectors'
+import { productActions } from 'state/product/slice'
+import { formatPrice } from 'utils/helpers'
 
 import stylesConfig from './ProductDetailScreen.styles'
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
+const API_HOST = 'https://208c-198-163-195-32.ngrok-free.app'
+
 interface ProductDetailScreenProps {
   route: {
     params: {
-      product: {
-        id: number
-        title: string
-        price: string
-        oldPrice?: string
-        discount?: string
-        onSale: boolean
-        image: string
-        images?: string[]
-      }
+      productId: number
     }
   }
   navigation: any
@@ -37,18 +40,41 @@ const ProductDetailScreen = ({
 }: ProductDetailScreenProps) => {
   const colors = useColors()
   const styles = useStyles(stylesConfig)
-  const { product } = route.params
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const dispatch = useAppDispatch()
+  const { selectedProduct: product, detailLoading } =
+    useAppSelector(getProductSelector)
 
-  const productImages = product.images || [product.image]
+  const { productId } = route.params
 
-  const renderImage = ({ item }: { item: string }) => (
-    <FastImage
-      source={{ uri: item }}
-      style={styles.productImage}
-      resizeMode={FastImage.resizeMode.cover}
-    />
-  )
+  useEffect(() => {
+    dispatch(getProductDetailAction(productId))
+    return () => {
+      dispatch(productActions.clearSelectedProduct())
+    }
+  }, [dispatch, productId])
+
+  const getImageUrl = (imagePath: string) => {
+    if (imagePath.startsWith('http')) {
+      return imagePath
+    }
+    return `${API_HOST}${imagePath}`
+  }
+
+  if (detailLoading || !product) {
+    return (
+      <SafeAreaView
+        style={[
+          styles.container,
+          {
+            backgroundColor: colors.background,
+            justifyContent: 'center',
+            alignItems: 'center',
+          },
+        ]}>
+        <ActivityIndicator size="large" />
+      </SafeAreaView>
+    )
+  }
 
   return (
     <SafeAreaView
@@ -58,40 +84,14 @@ const ProductDetailScreen = ({
         style={styles.scrollContainer}
         showsVerticalScrollIndicator={false}>
         <View style={styles.imageContainer}>
-          <Carousel
-            loop={false}
-            width={screenWidth}
-            height={screenHeight * 0.6}
-            data={productImages}
-            renderItem={renderImage}
-            onSnapToItem={index => setCurrentImageIndex(index)}
-            pagingEnabled
+          <FastImage
+            source={{ uri: getImageUrl(product.image) }}
+            style={{
+              width: screenWidth,
+              height: screenHeight * 0.6,
+            }}
+            resizeMode={FastImage.resizeMode.cover}
           />
-
-          {product.onSale && (
-            <View style={styles.saleBadge}>
-              <CustomText size={14} bold color="black">
-                {product.discount}
-              </CustomText>
-            </View>
-          )}
-
-          {productImages.length > 1 && (
-            <View style={styles.imageIndicators}>
-              {productImages.map((_, index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.indicator,
-                    {
-                      backgroundColor:
-                        index === currentImageIndex ? '#45474b' : '#d0d0d0',
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-          )}
 
           <SafeAreaView edges={['top']} style={styles.backButtonContainer}>
             <TouchableOpacity
@@ -104,20 +104,12 @@ const ProductDetailScreen = ({
 
         <View style={styles.infoContainer}>
           <CustomText size={24} bold color="primaryText" style={styles.title}>
-            {product.title}
+            {product.name}
           </CustomText>
 
           <View style={styles.priceContainer}>
-            {product.oldPrice && (
-              <CustomText
-                size={16}
-                color="graySecondaryText"
-                style={styles.oldPrice}>
-                {product.oldPrice}
-              </CustomText>
-            )}
             <CustomText size={24} bold color="error">
-              {product.price}
+              {formatPrice(product.price)} USD
             </CustomText>
           </View>
 
@@ -133,9 +125,7 @@ const ProductDetailScreen = ({
               size={14}
               color="graySecondaryText"
               style={styles.description}>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-              eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
-              enim ad minim veniam, quis nostrud exercitation ullamco laboris.
+              {product.description}
             </CustomText>
           </View>
 
@@ -149,34 +139,10 @@ const ProductDetailScreen = ({
             </CustomText>
             <View style={styles.characteristicRow}>
               <CustomText size={14} color="graySecondaryText">
-                Бренд:
+                Остаток:
               </CustomText>
               <CustomText size={14} bold color="primaryText">
-                Apple
-              </CustomText>
-            </View>
-            <View style={styles.characteristicRow}>
-              <CustomText size={14} color="graySecondaryText">
-                Модель:
-              </CustomText>
-              <CustomText size={14} bold color="primaryText">
-                iPhone 16 Pro
-              </CustomText>
-            </View>
-            <View style={styles.characteristicRow}>
-              <CustomText size={14} color="graySecondaryText">
-                Цвет:
-              </CustomText>
-              <CustomText size={14} bold color="primaryText">
-                Черный
-              </CustomText>
-            </View>
-            <View style={styles.characteristicRow}>
-              <CustomText size={14} color="graySecondaryText">
-                Память:
-              </CustomText>
-              <CustomText size={14} bold color="primaryText">
-                256 GB
+                {product.stock_count} шт
               </CustomText>
             </View>
           </View>

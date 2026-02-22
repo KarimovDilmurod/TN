@@ -35,6 +35,14 @@ export const showAmount = (
   return 0
 }
 
+export const formatPrice = (price: string | number): string => {
+  const num = Math.floor(Number(price))
+  if (isNaN(num)) {
+    return '0'
+  }
+  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+}
+
 export const wait = (millisecond: number = 1000) => {
   return new Promise(resolve => {
     setTimeout(() => resolve(null), millisecond)

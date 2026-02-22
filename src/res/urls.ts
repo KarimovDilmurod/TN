@@ -30,3 +30,6 @@ export const API_WALLET_ADDRESS = 'wallet/address'
 export const API_WALLET_NETWORK_FEE = 'wallet/network_fee'
 export const API_GET_TRANSACTION_BY_ID = 'transfers/transaction'
 export const API_GET_TRANSACTION_LIST = 'transfers'
+
+export const API_PRODUCTS = 'shop/product'
+export const API_BANNERS = 'shop/banners'

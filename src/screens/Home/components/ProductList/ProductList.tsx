@@ -5,73 +5,53 @@ import React from 'react'
 import { FlatList, TouchableOpacity, View } from 'react-native'
 import FastImage from 'react-native-fast-image'
 import R from 'res'
+import { ProductItem } from 'state/product/types'
+import { formatPrice } from 'utils/helpers'
 
 import stylesConfig from './ProductList.styles'
-
-interface ProductItem {
-  id: number
-  title: string
-  price: string
-  oldPrice?: string
-  discount?: string
-  onSale: boolean
-  image: string
-  images?: string[]
-  characteristics: {
-    battery: number // mAh
-    camera: number // MP
-    ram: number // GB
-    storage: number // GB
-    screen: number // inches
-    weight: number // grams
-  }
-}
 
 interface ProductListProps {
   data: ProductItem[]
 }
 
+const API_HOST = 'https://208c-198-163-195-32.ngrok-free.app'
+
 const ProductList = ({ data }: ProductListProps) => {
   const styles = useStyles(stylesConfig)
   const navigation = useNavigation<any>()
 
-  const handleProductPress = (product: ProductItem) => {
-    navigation.navigate(R.routes.PRODUCT_DETAIL, { product })
+  const handleProductPress = (productId: number) => {
+    navigation.navigate(R.routes.PRODUCT_DETAIL, { productId })
+  }
+
+  const getImageUrl = (imagePath: string) => {
+    if (imagePath.startsWith('http')) {
+      return imagePath
+    }
+    return `${API_HOST}${imagePath}`
   }
 
   const renderDataItem = ({ item }: { item: ProductItem }) => (
     <TouchableOpacity
       activeOpacity={0.7}
       style={styles.dataItem}
-      onPress={() => handleProductPress(item)}>
+      onPress={() => handleProductPress(item.id)}>
       <View style={styles.imageContainer}>
         <FastImage
-          source={{ uri: item.image }}
+          source={{ uri: getImageUrl(item.image) }}
           style={styles.dataItemImage}
-          resizeMode={FastImage.resizeMode.contain}
+          resizeMode={FastImage.resizeMode.cover}
         />
-        {item.onSale && (
-          <View style={styles.saleBadge}>
-            <CustomText size={12} bold color="black">
-              {item.discount}
-            </CustomText>
-          </View>
-        )}
       </View>
       <CustomText
         size={14}
         bold
         color="primaryText"
         style={styles.dataItemTitle}>
-        {item.title}
+        {item.name}
       </CustomText>
-      {item.oldPrice && (
-        <CustomText size={12} color="graySecondaryText" style={styles.oldPrice}>
-          {item.oldPrice}
-        </CustomText>
-      )}
       <CustomText size={12} bold color="error">
-        {item.price}
+        {formatPrice(item.price)} USD
       </CustomText>
     </TouchableOpacity>
   )

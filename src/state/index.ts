@@ -5,9 +5,11 @@ import { assetsDetailReducer } from 'state/assetsDetail/slice.ts'
 import { userReducer } from 'state/user/slice'
 
 import { assetsReducer } from './assets/slice'
+import { bannersReducer } from './banners/slice'
 import compareReducer from './compare/slice'
 import { exchangeReducer } from './exchange/slice'
 import { transactionHistoryReducer } from './transactionHistory/slice'
+import { productReducer } from './product/slice'
 import { walletReducer } from './wallet/slice'
 
 const combinedReducer = combineReducers({
@@ -18,6 +20,8 @@ const combinedReducer = combineReducers({
   assetsDetail: assetsDetailReducer,
   wallets: walletReducer,
   compare: compareReducer,
+  product: productReducer,
+  banners: bannersReducer,
 })
 
 // const rootReducer: typeof combinedReducer = (

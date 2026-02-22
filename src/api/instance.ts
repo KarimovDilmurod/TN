@@ -9,9 +9,9 @@ import { IRefreshToken } from 'types/data'
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'X-App-Type': 'user',
-  },
+  // headers: {
+  //   'X-App-Type': 'user',
+  // },
 })
 
 export const objectToJson = (obj: Record<string, unknown>): string => {
@@ -22,7 +22,7 @@ apiClient.interceptors.request.use(
   async request => {
     const { accessToken } = store.getState().user
     if (accessToken) {
-      request.headers.Authorization = `Bearer ${accessToken}`
+      // request.headers.Authorization = `Bearer ${accessToken}`
     }
     return request
   },
@@ -58,7 +58,7 @@ apiClient.interceptors.response.use(
             },
           )
           store.dispatch(setRefreshTokenAction(refreshResponse))
-          error.config.headers.Authorization = `Bearer ${refreshResponse?.accessToken}`
+          // error.config.headers.Authorization = `Bearer ${refreshResponse?.accessToken}`
 
           refreshAndRetryQueue.forEach(({ config, resolve, reject }) => {
             apiClient

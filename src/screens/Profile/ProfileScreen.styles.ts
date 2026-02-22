@@ -94,7 +94,7 @@ export default createStyles(() => ({
     padding: s(16),
     alignItems: 'center',
     marginBottom: vs(20),
-    shadowColor: '#ff4444',
+    shadowColor: '#C0C0C0',
     shadowOffset: {
       width: 0,
       height: 2,

@@ -13,6 +13,7 @@ export default createStyles(() => ({
   },
   dataItem: {
     flex: 1,
+    maxWidth: '50%',
     backgroundColor: '#fff',
     borderRadius: s(8),
     padding: s(10),

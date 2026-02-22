@@ -202,7 +202,7 @@ const ProfileScreen = () => {
 
         <View style={styles.footer}>
           <CustomText size={12} color="graySecondaryText">
-            © 2025 Tanla.
+            © 2026 Tanla.
           </CustomText>
         </View>
       </ScrollView>
