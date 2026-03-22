@@ -1,7 +1,7 @@
 SIZE_MATTERS_BASE_WIDTH=375
 SIZE_MATTERS_BASE_HEIGHT=812
 PROD=false
-API_BASE_URL=https:/$()/208c-198-163-195-32.ngrok-free.app/api/v1/
+API_BASE_URL=https:/$()/4dc9-84-54-73-5.ngrok-free.app/api/v1/
 APP_NAME=Tanla
 IOS_APP_VERSION=0.0.1
 WEB_URL=https:/$()/app.tanla.uz/

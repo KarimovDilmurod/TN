@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import CustomText from 'components/common/CustomText'
 import { useColors } from 'hooks/useColors'
 import { useStyles } from 'hooks/useStyles'
@@ -9,10 +10,34 @@ import { showToast } from 'utils/toast'
 
 import stylesConfig from './ProfileScreen.styles'
 
+const PROFILE_USERNAME_KEY = 'profile_device_username'
+
 const ProfileScreen = () => {
   const styles = useStyles(stylesConfig)
   const colors = useColors()
   const [loading] = React.useState(false)
+  const [username, setUsername] = React.useState('user1000')
+
+  React.useEffect(() => {
+    const loadOrCreateUsername = async () => {
+      const storedUsername = await AsyncStorage.getItem(PROFILE_USERNAME_KEY)
+
+      if (storedUsername) {
+        setUsername(storedUsername)
+        return
+      }
+
+      const randomNumber = Math.floor(Math.random() * 9000) + 1000
+      const generatedUsername = `user${randomNumber}`
+      await AsyncStorage.setItem(PROFILE_USERNAME_KEY, generatedUsername)
+      setUsername(generatedUsername)
+    }
+
+    loadOrCreateUsername().catch(() => {
+      const fallbackNumber = Math.floor(Math.random() * 9000) + 1000
+      setUsername(`user${fallbackNumber}`)
+    })
+  }, [])
 
   const handleSupport = () => {
     showToast('Скоро', 'Служба поддержки')
@@ -34,9 +59,9 @@ const ProfileScreen = () => {
     showToast('Скоро', 'О приложении')
   }
 
-  const handleLogout = () => {
-    showToast('Скоро', 'Выход')
-  }
+  // const handleLogout = () => {
+  //   showToast('Скоро', 'Выход')
+  // }
 
   if (loading) {
     return (
@@ -101,23 +126,23 @@ const ProfileScreen = () => {
           </View>
           <View style={styles.userInfo}>
             <CustomText size={17} bold color="primaryText">
-              Mironshox Muzaffarov
+              {username}
             </CustomText>
-            <CustomText
+            {/* <CustomText
               size={14}
               color="graySecondaryText"
               style={styles.userEmail}>
               miron.muzaffarov@gmail.com
-            </CustomText>
+            </CustomText> */}
           </View>
-          <View style={styles.balanceCard}>
+          {/* <View style={styles.balanceCard}>
             <CustomText size={13} color="graySecondaryText">
               Ваши баллы
             </CustomText>
             <CustomText size={24} bold color="primaryText">
               1,250
             </CustomText>
-          </View>
+          </View> */}
         </View>
 
         <View style={styles.menuSection}>
@@ -191,14 +216,14 @@ const ProfileScreen = () => {
         </View>
 
         {/* Logout Button */}
-        <TouchableOpacity
+        {/* <TouchableOpacity
           style={styles.logoutButton}
           onPress={handleLogout}
           activeOpacity={0.7}>
           <CustomText size={16} bold color="white">
             Выйти
           </CustomText>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
 
         <View style={styles.footer}>
           <CustomText size={12} color="graySecondaryText">

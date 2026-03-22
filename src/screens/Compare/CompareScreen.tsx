@@ -1,3 +1,4 @@
+import { BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types'
 import { useNavigation } from '@react-navigation/native'
 import CustomText from 'components/common/CustomText'
 import { useAppDispatch, useAppSelector } from 'hooks/redux'
@@ -7,13 +8,17 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
+  RefreshControl,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
 import FastImage from 'react-native-fast-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { s } from 'react-native-size-matters/extend'
 import R from 'res'
+import { getCategoryListAction } from 'state/category/action'
+import { getCategorySelector } from 'state/category/selectors'
 import {
   getSelectedProducts,
   getSelectedProductsCount,
@@ -29,10 +34,10 @@ import {
 import { getProductSelector } from 'state/product/selectors'
 import { productActions } from 'state/product/slice'
 import { ProductItem } from 'state/product/types'
+import { getImageUrl } from 'utils/imageUrl'
 
+import CategoryFilterSheet from '../Home/components/CategoryFilterSheet/CategoryFilterSheet'
 import stylesConfig from './Compare.styles'
-
-const API_HOST = 'https://208c-198-163-195-32.ngrok-free.app'
 
 const CompareScreen = () => {
   const colors = useColors()
@@ -42,15 +47,50 @@ const CompareScreen = () => {
 
   const selectedProducts = useAppSelector(getSelectedProducts)
   const selectedCount = useAppSelector(getSelectedProductsCount)
-  const { products, loading, searchResults, searchLoading } =
-    useAppSelector(getProductSelector)
+  const {
+    products,
+    loading,
+    loadingMore,
+    searchResults,
+    searchLoading,
+    page,
+    hasMore,
+  } = useAppSelector(getProductSelector)
+  const { categories, loading: categoriesLoading } =
+    useAppSelector(getCategorySelector)
 
   const [searchQuery, setSearchQuery] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  )
   const debounceTimer = useRef<NodeJS.Timeout | null>(null)
+  const categoryBottomSheetRef = useRef<BottomSheetModalMethods>(null)
+  const loadMoreLockRef = useRef(false)
 
   useEffect(() => {
-    dispatch(getProductListAction())
+    dispatch(getCategoryListAction({ page: 1 }))
   }, [dispatch])
+
+  useEffect(() => {
+    if (searchQuery.trim().length > 0) {
+      dispatch(
+        searchProductsAction({
+          search: searchQuery.trim(),
+          category: selectedCategoryId ?? undefined,
+        }),
+      )
+      return
+    }
+
+    dispatch(productActions.resetProductsPagination())
+    dispatch(
+      getProductListAction({
+        page: 1,
+        category: selectedCategoryId ?? undefined,
+      }),
+    )
+  }, [dispatch, searchQuery, selectedCategoryId])
 
   useEffect(() => {
     if (selectedCount === 2) {
@@ -74,13 +114,18 @@ const CompareScreen = () => {
       }
       debounceTimer.current = setTimeout(() => {
         if (query.trim().length > 0) {
-          dispatch(searchProductsAction({ search: query.trim() }))
+          dispatch(
+            searchProductsAction({
+              search: query.trim(),
+              category: selectedCategoryId ?? undefined,
+            }),
+          )
         } else {
           dispatch(productActions.clearSearchResults())
         }
       }, 500)
     },
-    [dispatch],
+    [dispatch, selectedCategoryId],
   )
 
   const handleChangeText = (text: string) => {
@@ -91,7 +136,28 @@ const CompareScreen = () => {
   const handleClearSearch = () => {
     setSearchQuery('')
     dispatch(productActions.clearSearchResults())
+    dispatch(productActions.resetProductsPagination())
+    dispatch(
+      getProductListAction({
+        page: 1,
+        category: selectedCategoryId ?? undefined,
+      }),
+    )
   }
+
+  const onOpenCategoryFilter = () => {
+    const modal = categoryBottomSheetRef.current
+    modal?.present()
+    requestAnimationFrame(() => {
+      const modalRef = modal as any
+      modalRef?.snapToIndex?.(0)
+    })
+  }
+
+  const onSelectCategory = useCallback((categoryId: number | null) => {
+    setSelectedCategoryId(categoryId)
+    categoryBottomSheetRef.current?.dismiss()
+  }, [])
 
   const isSelected = (productId: number) => {
     return selectedProducts.some((p: any) => p.id === productId)
@@ -107,16 +173,64 @@ const CompareScreen = () => {
     }
   }
 
-  const getImageUrl = (imagePath: string) => {
-    if (imagePath.startsWith('http')) {
-      return imagePath
-    }
-    return `${API_HOST}${imagePath}`
-  }
-
   const displayProducts =
     searchQuery.trim().length > 0 ? searchResults : products
   const isLoading = searchQuery.trim().length > 0 ? searchLoading : loading
+  const isSearchMode = searchQuery.trim().length > 0
+
+  const onLoadMoreProducts = useCallback(() => {
+    if (
+      isSearchMode ||
+      loading ||
+      loadingMore ||
+      !hasMore ||
+      loadMoreLockRef.current
+    ) {
+      return
+    }
+    loadMoreLockRef.current = true
+
+    dispatch(
+      getProductListAction({
+        page: page + 1,
+        category: selectedCategoryId ?? undefined,
+        append: true,
+      }),
+    ).finally(() => {
+      loadMoreLockRef.current = false
+    })
+  }, [
+    dispatch,
+    hasMore,
+    isSearchMode,
+    loading,
+    loadingMore,
+    page,
+    selectedCategoryId,
+  ])
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+
+    if (isSearchMode) {
+      await dispatch(
+        searchProductsAction({
+          search: searchQuery.trim(),
+          category: selectedCategoryId ?? undefined,
+        }),
+      )
+    } else {
+      dispatch(productActions.resetProductsPagination())
+      await dispatch(
+        getProductListAction({
+          page: 1,
+          category: selectedCategoryId ?? undefined,
+        }),
+      )
+    }
+
+    setRefreshing(false)
+  }, [dispatch, isSearchMode, searchQuery, selectedCategoryId])
 
   const renderProduct = ({ item }: { item: ProductItem }) => {
     const selected = isSelected(item.id)
@@ -128,7 +242,7 @@ const CompareScreen = () => {
         onPress={() => handleProductPress(item)}>
         <View style={styles.imageContainer}>
           <FastImage
-            source={{ uri: getImageUrl(item.image) }}
+            source={{ uri: getImageUrl(item.main_image) }}
             style={styles.productImage}
             resizeMode={FastImage.resizeMode.cover}
           />
@@ -156,9 +270,16 @@ const CompareScreen = () => {
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <CustomText size={24} bold color="primaryText">
-          Сравнение
-        </CustomText>
+        <View style={styles.headerTopRow}>
+          <CustomText size={24} bold color="primaryText">
+            Сравнение
+          </CustomText>
+          <TouchableOpacity
+            style={styles.notificationButton}
+            onPress={onOpenCategoryFilter}>
+            <R.icons.FilterIcon color={colors.primaryText} size={s(20)} />
+          </TouchableOpacity>
+        </View>
         <CustomText size={14} color="graySecondaryText" style={styles.subtitle}>
           Выберите 2 товара для сравнения
         </CustomText>
@@ -191,7 +312,7 @@ const CompareScreen = () => {
       )}
 
       {isLoading ? (
-        <ActivityIndicator size="large" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" style={styles.productsLoading} />
       ) : displayProducts.length > 0 ? (
         <FlatList
           data={displayProducts}
@@ -200,6 +321,19 @@ const CompareScreen = () => {
           keyExtractor={item => item.id.toString()}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContainer}
+          onEndReached={onLoadMoreProducts}
+          onEndReachedThreshold={0.2}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          ListFooterComponent={
+            loadingMore && !isSearchMode ? (
+              <ActivityIndicator
+                size="small"
+                style={styles.loadingMoreIndicator}
+              />
+            ) : null
+          }
         />
       ) : (
         <View style={styles.emptyContainer}>
@@ -208,6 +342,14 @@ const CompareScreen = () => {
           </CustomText>
         </View>
       )}
+
+      <CategoryFilterSheet
+        innerRef={categoryBottomSheetRef}
+        categories={categories}
+        categoriesLoading={categoriesLoading}
+        selectedCategoryId={selectedCategoryId}
+        onSelectCategory={onSelectCategory}
+      />
     </SafeAreaView>
   )
 }

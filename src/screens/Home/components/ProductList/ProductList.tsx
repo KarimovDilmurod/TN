@@ -7,14 +7,13 @@ import FastImage from 'react-native-fast-image'
 import R from 'res'
 import { ProductItem } from 'state/product/types'
 import { formatPrice } from 'utils/helpers'
+import { getImageUrl } from 'utils/imageUrl'
 
 import stylesConfig from './ProductList.styles'
 
 interface ProductListProps {
   data: ProductItem[]
 }
-
-const API_HOST = 'https://208c-198-163-195-32.ngrok-free.app'
 
 const ProductList = ({ data }: ProductListProps) => {
   const styles = useStyles(stylesConfig)
@@ -24,13 +23,6 @@ const ProductList = ({ data }: ProductListProps) => {
     navigation.navigate(R.routes.PRODUCT_DETAIL, { productId })
   }
 
-  const getImageUrl = (imagePath: string) => {
-    if (imagePath.startsWith('http')) {
-      return imagePath
-    }
-    return `${API_HOST}${imagePath}`
-  }
-
   const renderDataItem = ({ item }: { item: ProductItem }) => (
     <TouchableOpacity
       activeOpacity={0.7}
@@ -38,7 +30,7 @@ const ProductList = ({ data }: ProductListProps) => {
       onPress={() => handleProductPress(item.id)}>
       <View style={styles.imageContainer}>
         <FastImage
-          source={{ uri: getImageUrl(item.image) }}
+          source={{ uri: getImageUrl(item.main_image) }}
           style={styles.dataItemImage}
           resizeMode={FastImage.resizeMode.cover}
         />
@@ -50,7 +42,7 @@ const ProductList = ({ data }: ProductListProps) => {
         style={styles.dataItemTitle}>
         {item.name}
       </CustomText>
-      <CustomText size={12} bold color="error">
+      <CustomText size={12} bold color="grayText">
         {formatPrice(item.price)} USD
       </CustomText>
     </TouchableOpacity>

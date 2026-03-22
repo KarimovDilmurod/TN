@@ -19,10 +19,9 @@ import { getProductSelector } from 'state/product/selectors'
 import { productActions } from 'state/product/slice'
 import { ProductItem } from 'state/product/types'
 import { formatPrice } from 'utils/helpers'
+import { getImageUrl } from 'utils/imageUrl'
 
 import stylesConfig from './Search.styles'
-
-const API_HOST = 'https://208c-198-163-195-32.ngrok-free.app'
 
 const SearchScreen = () => {
   const colors = useColors()
@@ -72,13 +71,6 @@ const SearchScreen = () => {
     navigation.navigate(R.routes.PRODUCT_DETAIL, { productId })
   }
 
-  const getImageUrl = (imagePath: string) => {
-    if (imagePath.startsWith('http')) {
-      return imagePath
-    }
-    return `${API_HOST}${imagePath}`
-  }
-
   const renderProduct = ({ item }: { item: ProductItem }) => {
     return (
       <TouchableOpacity
@@ -87,7 +79,7 @@ const SearchScreen = () => {
         onPress={() => handleProductPress(item.id)}>
         <View style={styles.imageContainer}>
           <FastImage
-            source={{ uri: getImageUrl(item.image) }}
+            source={{ uri: getImageUrl(item.main_image) }}
             style={styles.productImage}
             resizeMode={FastImage.resizeMode.cover}
           />

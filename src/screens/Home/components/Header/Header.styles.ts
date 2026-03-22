@@ -6,7 +6,7 @@ export default createStyles(() => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: s(20),
+    paddingHorizontal: s(12),
     paddingBottom: s(5),
   },
   notificationButton: {

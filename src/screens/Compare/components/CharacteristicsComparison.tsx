@@ -4,108 +4,90 @@ import React, { useMemo } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { s, vs } from 'react-native-size-matters/extend'
+import type { ProductCharacteristic } from 'state/product/types'
 import { createStyles } from 'utils/createStyles'
 
-interface ProductCharacteristics {
-  battery: number
-  camera: number
-  ram: number
-  storage: number
-  screen: number
-  weight: number
-}
-
 interface CharacteristicsComparisonProps {
-  char1: ProductCharacteristics
-  char2: ProductCharacteristics
+  chars1: ProductCharacteristic[]
+  chars2: ProductCharacteristic[]
   fadeScaleStyle: any
-}
-
-interface CharacteristicConfig {
-  key: keyof ProductCharacteristics
-  label: string
-  unit: string
-  isLowerBetter?: boolean
-}
-
-const CHARACTERISTICS: CharacteristicConfig[] = [
-  { key: 'battery', label: 'Батарея', unit: 'mAh' },
-  { key: 'camera', label: 'Камера', unit: 'MP' },
-  { key: 'ram', label: 'Память', unit: 'GB' },
-  { key: 'storage', label: 'Хранилище', unit: 'GB' },
-  { key: 'screen', label: 'Экран', unit: '"' },
-  { key: 'weight', label: 'Вес', unit: 'г', isLowerBetter: true },
-]
-
-const getComparisonColor = (
-  value1: number,
-  value2: number,
-  isLowerBetter: boolean = false,
-): 'green' | 'red' => {
-  if (value1 === value2) {
-    return 'green'
-  }
-  const isBetter = isLowerBetter ? value1 < value2 : value1 > value2
-  return isBetter ? 'green' : 'red'
 }
 
 const CharacteristicRow = React.memo<{
   label: string
+  valueText1: string
+  valueText2: string
   value1: number
   value2: number
-  unit: string
-  isLowerBetter?: boolean
   isLast?: boolean
   styles: any
-}>(({ label, value1, value2, unit, isLowerBetter, isLast, styles }) => (
-  <View style={[styles.chartContent, isLast && styles.chartContentLast]}>
-    <CustomText size={12} semiBold color="graySecondaryText">
-      {label}
-    </CustomText>
+}>(({ label, valueText1, valueText2, value1, value2, isLast, styles }) => {
+  const color1 =
+    value1 > value2 ? 'green' : value1 < value2 ? 'red' : 'primaryText'
+  const color2 =
+    value2 > value1 ? 'green' : value2 < value1 ? 'red' : 'primaryText'
 
-    <View style={styles.characteristicItem}>
-      <CustomText
-        size={13}
-        semiBold
-        color={getComparisonColor(value1, value2, isLowerBetter)}>
-        {value1} {unit}
+  return (
+    <View style={[styles.chartContent, isLast && styles.chartContentLast]}>
+      <CustomText size={12} semiBold color="graySecondaryText">
+        {label}
       </CustomText>
 
-      <CustomText
-        size={13}
-        semiBold
-        color={getComparisonColor(value2, value1, isLowerBetter)}>
-        {value2} {unit}
-      </CustomText>
+      <View style={styles.characteristicItem}>
+        <CustomText size={13} semiBold color={color1}>
+          {valueText1}
+        </CustomText>
+
+        <CustomText size={13} semiBold color={color2}>
+          {valueText2}
+        </CustomText>
+      </View>
     </View>
-  </View>
-))
+  )
+})
 
 CharacteristicRow.displayName = 'CharacteristicRow'
 
 const CharacteristicsComparison = ({
-  char1,
-  char2,
+  chars1,
+  chars2,
   fadeScaleStyle,
 }: CharacteristicsComparisonProps) => {
   const styles = useStyles(stylesConfig)
 
-  const characteristicRows = useMemo(
-    () =>
-      CHARACTERISTICS.map(({ key, label, unit, isLowerBetter }, index) => (
+  const rows = useMemo(() => {
+    const fieldIds = new Set<number>()
+    chars1.forEach(c => fieldIds.add(c.field.id))
+    chars2.forEach(c => fieldIds.add(c.field.id))
+
+    const map1 = new Map(chars1.map(c => [c.field.id, c]))
+    const map2 = new Map(chars2.map(c => [c.field.id, c]))
+
+    const allFieldIds = Array.from(fieldIds)
+
+    return allFieldIds.map((fieldId, index) => {
+      const c1 = map1.get(fieldId)
+      const c2 = map2.get(fieldId)
+      const fieldName = c1?.field.name ?? c2?.field.name ?? ''
+
+      return (
         <CharacteristicRow
-          key={key}
-          label={label}
-          value1={char1[key]}
-          value2={char2[key]}
-          unit={unit}
-          isLowerBetter={isLowerBetter}
-          isLast={index === CHARACTERISTICS.length - 1}
+          key={fieldId}
+          label={fieldName}
+          valueText1={c1?.value_text ?? '—'}
+          valueText2={c2?.value_text ?? '—'}
+          value1={c1?.value ?? 0}
+          value2={c2?.value ?? 0}
+          isLast={index === allFieldIds.length - 1}
           styles={styles}
         />
-      )),
-    [char1, char2, styles],
-  )
+      )
+    })
+  }, [chars1, chars2, styles])
+
+  if (rows.length === 0) {
+    return null
+  }
 
   return (
     <View style={styles.detailsContainer}>
@@ -118,7 +100,7 @@ const CharacteristicsComparison = ({
       </CustomText>
 
       <Animated.View style={[styles.characteristicsCard, fadeScaleStyle]}>
-        <View style={styles.characteristicsGrid}>{characteristicRows}</View>
+        <View style={styles.characteristicsGrid}>{rows}</View>
       </Animated.View>
     </View>
   )

@@ -10,6 +10,14 @@ export default createStyles(() => ({
     paddingHorizontal: s(20),
     paddingVertical: vs(16),
   },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  notificationButton: {
+    padding: s(8),
+  },
   subtitle: {
     marginTop: vs(4),
   },
@@ -24,6 +32,13 @@ export default createStyles(() => ({
     paddingTop: vs(20),
     paddingBottom: vs(20),
     marginBottom: vs(40),
+  },
+  productsLoading: {
+    marginTop: vs(40),
+  },
+  loadingMoreIndicator: {
+    marginTop: vs(8),
+    marginBottom: vs(16),
   },
   productItem: {
     flex: 1,

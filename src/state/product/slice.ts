@@ -9,7 +9,11 @@ import { ProductState } from './types'
 
 const initialState: ProductState = {
   loading: false,
+  loadingMore: false,
   products: [],
+  count: 0,
+  page: 1,
+  hasMore: true,
   detailLoading: false,
   selectedProduct: null,
   searchLoading: false,
@@ -26,18 +30,41 @@ const productSlice = createSlice({
     clearSearchResults: state => {
       state.searchResults = []
     },
+    resetProductsPagination: state => {
+      state.products = []
+      state.count = 0
+      state.page = 1
+      state.hasMore = true
+      state.loading = false
+      state.loadingMore = false
+    },
   },
   extraReducers: builder => {
     builder
-      .addCase(getProductListAction.pending, state => {
-        state.loading = true
+      .addCase(getProductListAction.pending, (state, action) => {
+        const isAppend = Boolean(action.meta.arg?.append)
+        if (isAppend) {
+          state.loadingMore = true
+        } else {
+          state.loading = true
+        }
       })
       .addCase(getProductListAction.fulfilled, (state, action) => {
-        state.products = action.payload.results
+        const isAppend = Boolean(action.meta.arg?.append)
+        const requestedPage = action.meta.arg?.page ?? 1
+
+        state.products = isAppend
+          ? [...state.products, ...action.payload.results]
+          : action.payload.results
+        state.count = action.payload.count
+        state.page = requestedPage
+        state.hasMore = state.products.length < state.count
         state.loading = false
+        state.loadingMore = false
       })
       .addCase(getProductListAction.rejected, state => {
         state.loading = false
+        state.loadingMore = false
       })
       .addCase(searchProductsAction.pending, state => {
         state.searchLoading = true

@@ -2,13 +2,16 @@ import CustomText from 'components/common/CustomText'
 import { useAppDispatch, useAppSelector } from 'hooks/redux'
 import { useColors } from 'hooks/useColors'
 import { useStyles } from 'hooks/useStyles'
-import React, { useEffect } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Dimensions,
+  FlatList,
+  Linking,
   ScrollView,
   TouchableOpacity,
   View,
+  ViewToken,
 } from 'react-native'
 import FastImage from 'react-native-fast-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -17,13 +20,27 @@ import R from 'res'
 import { getProductDetailAction } from 'state/product/action'
 import { getProductSelector } from 'state/product/selectors'
 import { productActions } from 'state/product/slice'
+import {
+  ProductImage,
+  ProductVariant,
+  ProductVariantGroup,
+} from 'state/product/types'
 import { formatPrice } from 'utils/helpers'
+import { getImageUrl } from 'utils/imageUrl'
 
 import stylesConfig from './ProductDetailScreen.styles'
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
+const IMAGE_HEIGHT = screenHeight * 0.5
+const SUPPORT_PHONE = '+998919799999'
 
-const API_HOST = 'https://208c-198-163-195-32.ngrok-free.app'
+const getVariantId = (variant: ProductVariant) => variant.id
+
+const getVariantLabel = (variant: ProductVariant) =>
+  variant.name || variant.value || variant.title || String(variant.id)
+
+const getGroupKey = (group: ProductVariantGroup, index: number) =>
+  String(group.id ?? `${group.type}-${index}`)
 
 interface ProductDetailScreenProps {
   route: {
@@ -53,24 +70,133 @@ const ProductDetailScreen = ({
     }
   }, [dispatch, productId])
 
-  const getImageUrl = (imagePath: string) => {
-    if (imagePath.startsWith('http')) {
-      return imagePath
+  const handleCallSupport = async () => {
+    const phoneUrl = `tel:${SUPPORT_PHONE}`
+    const canOpen = await Linking.canOpenURL(phoneUrl)
+
+    if (canOpen) {
+      await Linking.openURL(phoneUrl)
     }
-    return `${API_HOST}${imagePath}`
   }
+
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [selectedVariants, setSelectedVariants] = useState<
+    Record<string, number>
+  >({})
+
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      if (viewableItems.length > 0 && viewableItems[0].index != null) {
+        setActiveIndex(viewableItems[0].index)
+      }
+    },
+    [],
+  )
+
+  const viewabilityConfig = useRef({
+    viewAreaCoveragePercentThreshold: 50,
+  }).current
+
+  const allImages = product?.images?.length
+    ? product.images
+    : product?.main_image
+      ? [{ id: 0, image: product.main_image, product: product.id }]
+      : []
+
+  const variantGroups = product?.variant_groups ?? []
+  const skus = product?.skus ?? []
+
+  useEffect(() => {
+    const groups = product?.variant_groups ?? []
+
+    if (!groups.length) {
+      setSelectedVariants(prev => {
+        if (Object.keys(prev).length === 0) {
+          return prev
+        }
+        return {}
+      })
+      return
+    }
+
+    const defaults: Record<string, number> = {}
+
+    groups.forEach((group, index) => {
+      const firstVariant = group.variants?.[0]
+      if (!firstVariant) {
+        return
+      }
+
+      defaults[getGroupKey(group, index)] = getVariantId(firstVariant)
+    })
+
+    setSelectedVariants(prev => {
+      const prevKeys = Object.keys(prev)
+      const nextKeys = Object.keys(defaults)
+
+      if (prevKeys.length !== nextKeys.length) {
+        return defaults
+      }
+
+      const hasChanged = nextKeys.some(key => prev[key] !== defaults[key])
+      return hasChanged ? defaults : prev
+    })
+  }, [product?.id, product?.variant_groups])
+
+  const selectedVariantIds = useMemo(
+    () => Object.values(selectedVariants).filter(Boolean),
+    [selectedVariants],
+  )
+
+  const selectedSku = useMemo(() => {
+    if (!skus.length || !selectedVariantIds.length) {
+      return null
+    }
+
+    const exactMatch = skus.find(
+      sku =>
+        sku.variant_ids.length === selectedVariantIds.length &&
+        selectedVariantIds.every(variantId =>
+          sku.variant_ids.includes(variantId),
+        ),
+    )
+
+    if (exactMatch) {
+      return exactMatch
+    }
+
+    return skus.find(sku =>
+      selectedVariantIds.every(variantId =>
+        sku.variant_ids.includes(variantId),
+      ),
+    )
+  }, [selectedVariantIds, skus])
+
+  const resolvedPrice = selectedSku?.price ?? product?.price ?? 0
+  const resolvedStockCount =
+    selectedSku?.stock_count ?? product?.stock_count ?? 0
+
+  const renderImageItem = useCallback(
+    ({ item }: { item: ProductImage }) => (
+      <FastImage
+        source={{ uri: getImageUrl(item.image) }}
+        style={{ width: screenWidth, height: IMAGE_HEIGHT }}
+        resizeMode={FastImage.resizeMode.cover}
+      />
+    ),
+    [],
+  )
+
+  const onSelectVariant = useCallback((groupKey: string, variantId: number) => {
+    setSelectedVariants(prev => ({
+      ...prev,
+      [groupKey]: variantId,
+    }))
+  }, [])
 
   if (detailLoading || !product) {
     return (
-      <SafeAreaView
-        style={[
-          styles.container,
-          {
-            backgroundColor: colors.background,
-            justifyContent: 'center',
-            alignItems: 'center',
-          },
-        ]}>
+      <SafeAreaView style={[styles.container, styles.loadingState]}>
         <ActivityIndicator size="large" />
       </SafeAreaView>
     )
@@ -79,21 +205,39 @@ const ProductDetailScreen = ({
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
-      edges={['bottom']}>
+      edges={['top']}>
       <ScrollView
         style={styles.scrollContainer}
         showsVerticalScrollIndicator={false}>
         <View style={styles.imageContainer}>
-          <FastImage
-            source={{ uri: getImageUrl(product.image) }}
-            style={{
-              width: screenWidth,
-              height: screenHeight * 0.6,
-            }}
-            resizeMode={FastImage.resizeMode.cover}
+          <FlatList
+            data={allImages}
+            renderItem={renderImageItem}
+            keyExtractor={item => item.id.toString()}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={viewabilityConfig}
           />
 
-          <SafeAreaView edges={['top']} style={styles.backButtonContainer}>
+          {allImages.length > 1 && (
+            <View style={styles.imageIndicators}>
+              {allImages.map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.indicator,
+                    index === activeIndex
+                      ? styles.indicatorActive
+                      : styles.indicatorInactive,
+                  ]}
+                />
+              ))}
+            </View>
+          )}
+
+          <SafeAreaView edges={['bottom']} style={styles.backButtonContainer}>
             <TouchableOpacity
               onPress={() => navigation.goBack()}
               style={styles.backButton}>
@@ -108,10 +252,65 @@ const ProductDetailScreen = ({
           </CustomText>
 
           <View style={styles.priceContainer}>
-            <CustomText size={24} bold color="error">
-              {formatPrice(product.price)} USD
+            <CustomText size={24} bold color="grayText">
+              {formatPrice(String(resolvedPrice ?? 0))} USD
             </CustomText>
           </View>
+
+          {variantGroups.length > 0 && (
+            <View style={styles.section}>
+              <CustomText
+                size={16}
+                bold
+                color="primaryText"
+                style={styles.sectionTitle}>
+                Варианты
+              </CustomText>
+
+              {variantGroups.map((group, groupIndex) => {
+                const groupKey = getGroupKey(group, groupIndex)
+                const groupVariants = group.variants ?? []
+
+                return (
+                  <View key={groupKey} style={styles.variantGroupContainer}>
+                    <CustomText
+                      size={14}
+                      bold
+                      color="primaryText"
+                      style={styles.variantGroupTitle}>
+                      {group.type}
+                    </CustomText>
+
+                    <View style={styles.variantList}>
+                      {groupVariants.map(variant => {
+                        const variantId = getVariantId(variant)
+                        const isSelected =
+                          selectedVariants[groupKey] === variantId
+
+                        return (
+                          <TouchableOpacity
+                            key={`${groupKey}-${variantId}`}
+                            style={[
+                              styles.variantItem,
+                              isSelected && styles.variantItemSelected,
+                            ]}
+                            onPress={() => onSelectVariant(groupKey, variantId)}
+                            activeOpacity={0.8}>
+                            <CustomText
+                              size={13}
+                              bold={isSelected}
+                              color={isSelected ? 'white' : 'primaryText'}>
+                              {getVariantLabel(variant)}
+                            </CustomText>
+                          </TouchableOpacity>
+                        )
+                      })}
+                    </View>
+                  </View>
+                )
+              })}
+            </View>
+          )}
 
           <View style={styles.section}>
             <CustomText
@@ -138,13 +337,37 @@ const ProductDetailScreen = ({
               Характеристики
             </CustomText>
             <View style={styles.characteristicRow}>
-              <CustomText size={14} color="graySecondaryText">
+              <CustomText
+                size={14}
+                color="graySecondaryText"
+                style={styles.characteristicLabel}>
                 Остаток:
               </CustomText>
-              <CustomText size={14} bold color="primaryText">
-                {product.stock_count} шт
+              <CustomText
+                size={14}
+                bold
+                color="primaryText"
+                style={styles.characteristicValue}>
+                {resolvedStockCount} шт
               </CustomText>
             </View>
+            {product.characteristics?.map(char => (
+              <View key={char.id} style={styles.characteristicRow}>
+                <CustomText
+                  size={12}
+                  color="graySecondaryText"
+                  style={styles.characteristicLabel}>
+                  {char.field.name}:
+                </CustomText>
+                <CustomText
+                  size={13}
+                  bold
+                  color="primaryText"
+                  style={styles.characteristicValue}>
+                  {char.value_text}
+                </CustomText>
+              </View>
+            ))}
           </View>
         </View>
       </ScrollView>
@@ -155,7 +378,8 @@ const ProductDetailScreen = ({
           { backgroundColor: colors.background },
         ]}>
         <TouchableOpacity
-          style={[styles.addToCartButton, { backgroundColor: '#45474b' }]}
+          style={[styles.addToCartButton, styles.supportButton]}
+          onPress={handleCallSupport}
           activeOpacity={0.8}>
           <CustomText size={16} bold color="white">
             Связываться с нами

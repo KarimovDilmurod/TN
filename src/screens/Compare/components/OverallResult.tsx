@@ -39,7 +39,7 @@ const OverallResult = ({
         <View style={styles.productInfoContainer}>
           <View style={styles.productInfo}>
             <CustomText size={12} color="graySecondaryText" numberOfLines={2}>
-              {product1.title}
+              {product1.name}
             </CustomText>
             <CustomText
               size={14}
@@ -48,13 +48,13 @@ const OverallResult = ({
               {scores.percentage1.toFixed(1)}%
             </CustomText>
             <CustomText size={11} color="graySecondaryText">
-              {scores.score1} баллов
+              {scores.score1.toFixed(1)} баллов
             </CustomText>
           </View>
 
           <View style={styles.productInfo}>
             <CustomText size={12} color="graySecondaryText" numberOfLines={2}>
-              {product2.title}
+              {product2.name}
             </CustomText>
             <CustomText
               size={14}
@@ -63,7 +63,7 @@ const OverallResult = ({
               {scores.percentage2.toFixed(1)}%
             </CustomText>
             <CustomText size={11} color="graySecondaryText">
-              {scores.score2} баллов
+              {scores.score2.toFixed(1)} баллов
             </CustomText>
           </View>
         </View>

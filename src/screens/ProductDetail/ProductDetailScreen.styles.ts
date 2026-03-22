@@ -4,9 +4,14 @@ import { createStyles } from 'utils/createStyles'
 
 const { height: screenHeight } = Dimensions.get('window')
 
-export default createStyles(() => ({
+export default createStyles(colors => ({
   container: {
     flex: 1,
+  },
+  loadingState: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
   },
   scrollContainer: {
     flex: 1,
@@ -14,8 +19,8 @@ export default createStyles(() => ({
   imageContainer: {
     position: 'relative',
     width: '100%',
-    height: screenHeight * 0.6,
-    backgroundColor: '#f5f5f5',
+    height: screenHeight * 0.5,
+    backgroundColor: '#fff',
   },
   productImage: {
     width: '100%',
@@ -55,6 +60,12 @@ export default createStyles(() => ({
     height: s(8),
     borderRadius: s(4),
   },
+  indicatorActive: {
+    backgroundColor: '#FBBF24',
+  },
+  indicatorInactive: {
+    backgroundColor: '#C0C0C0',
+  },
   infoContainer: {
     padding: s(20),
   },
@@ -76,24 +87,63 @@ export default createStyles(() => ({
   sectionTitle: {
     marginBottom: vs(12),
   },
+  variantGroupContainer: {
+    marginBottom: vs(14),
+  },
+  variantGroupTitle: {
+    marginBottom: vs(8),
+    textTransform: 'capitalize',
+  },
+  variantList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: s(8),
+  },
+  variantItem: {
+    paddingHorizontal: s(12),
+    paddingVertical: vs(8),
+    borderRadius: s(12),
+    borderWidth: 1,
+    borderColor: '#d5d5d5',
+    backgroundColor: '#fff',
+  },
+  variantItemSelected: {
+    borderColor: '#45474b',
+    backgroundColor: '#45474b',
+  },
   description: {
     lineHeight: s(22),
   },
   characteristicRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     paddingVertical: vs(8),
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
+    columnGap: s(12),
+  },
+  characteristicLabel: {
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: s(8),
+  },
+  characteristicValue: {
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'right',
   },
   bottomContainer: {
     padding: s(16),
     borderTopWidth: 1,
     borderTopColor: '#f0f0f0',
+    marginBottom: vs(14),
   },
   addToCartButton: {
     paddingVertical: vs(16),
     borderRadius: s(12),
     alignItems: 'center',
+  },
+  supportButton: {
+    backgroundColor: '#45474b',
   },
 }))

@@ -32,4 +32,5 @@ export const API_GET_TRANSACTION_BY_ID = 'transfers/transaction'
 export const API_GET_TRANSACTION_LIST = 'transfers'
 
 export const API_PRODUCTS = 'shop/product'
+export const API_CATEGORIES = 'shop/category'
 export const API_BANNERS = 'shop/banners'

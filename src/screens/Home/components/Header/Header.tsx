@@ -8,7 +8,11 @@ import R from 'res'
 
 import stylesConfig from './Header.styles'
 
-const Header = () => {
+interface HeaderProps {
+  onFilterPress?: () => void
+}
+
+const Header = ({ onFilterPress }: HeaderProps) => {
   const colors = useColors()
   const styles = useStyles(stylesConfig)
 
@@ -17,7 +21,9 @@ const Header = () => {
       <CustomText size={24} bold color="primaryText">
         Tanla
       </CustomText>
-      <TouchableOpacity style={styles.notificationButton}>
+      <TouchableOpacity
+        style={styles.notificationButton}
+        onPress={onFilterPress}>
         <R.icons.FilterIcon color={colors.primaryText} size={s(20)} />
       </TouchableOpacity>
     </View>

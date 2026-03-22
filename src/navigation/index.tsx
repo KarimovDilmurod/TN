@@ -31,7 +31,6 @@ const Navigator = ({ theme }: { theme: TTheme }) => {
   const navigationRef = useNavigationContainerRef<TNavigationParams>()
 
   const customInitialRouteName = (): keyof TNavigationParams => {
-    // To'g'ridan-to'g'ri asosiy tabga yo'naltirish
     return R.routes.TAB_HOME
   }
 

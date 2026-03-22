@@ -10,6 +10,10 @@ import ProfileScreen from 'screens/Profile'
 import SearchScreen from 'screens/Search/SearchScreen'
 
 const Tab = createBottomTabNavigator()
+type TabBarIconProps = {
+  color: string
+  size: number
+}
 
 const TabNavigator = () => {
   const colors = useColors()
@@ -19,15 +23,15 @@ const TabNavigator = () => {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.background,
+          backgroundColor: '#111827',
           borderTopColor: colors.border,
           borderTopWidth: 1,
           height: vs(80),
           paddingBottom: vs(10),
           paddingTop: vs(10),
         },
-        tabBarActiveTintColor: '#45474b',
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: '#fff',
+        tabBarInactiveTintColor: '#9299A5',
         tabBarLabelStyle: {
           fontSize: s(12),
           fontWeight: '500',
@@ -39,7 +43,7 @@ const TabNavigator = () => {
         component={HomeScreen}
         options={{
           tabBarLabel: 'Каталог',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size }: TabBarIconProps) => (
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <R.icons.GridIcon color={color} size={size || s(24)} />
             </View>
@@ -53,7 +57,7 @@ const TabNavigator = () => {
         component={SearchScreen}
         options={{
           tabBarLabel: 'Поиск',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size }: TabBarIconProps) => (
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <R.icons.ScanerIcon color={color} size={size || s(24)} />
             </View>
@@ -67,7 +71,7 @@ const TabNavigator = () => {
         component={CompareScreen}
         options={{
           tabBarLabel: 'Сравнение',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size }: TabBarIconProps) => (
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <R.icons.DoubleArrowIcon color={color} size={size || s(24)} />
             </View>
@@ -81,7 +85,7 @@ const TabNavigator = () => {
         component={ProfileScreen}
         options={{
           tabBarLabel: 'Профиль',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size }: TabBarIconProps) => (
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <R.icons.AvatarIcon color={color} size={size || s(24)} />
             </View>

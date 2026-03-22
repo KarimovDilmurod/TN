@@ -11,13 +11,18 @@ type ProductListResponse = {
 
 export const getProductListAction = createAsyncThunk<
   ProductListResponse,
-  { page?: number } | void,
+  { page?: number; category?: number; append?: boolean } | void,
   { rejectValue: string }
 >('product/getList', async (arg, { rejectWithValue }) => {
   try {
     const response = await apiClient.get<ProductListResponse>(
       R.urls.API_PRODUCTS,
-      { params: { page: arg?.page ?? 1 } },
+      {
+        params: {
+          page: arg?.page ?? 1,
+          category: arg?.category,
+        },
+      },
     )
     return response.data
   } catch (e: any) {

@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated'
 import { s } from 'react-native-size-matters/extend'
 import { TProduct } from 'state/compare/types'
 import { createStyles } from 'utils/createStyles'
+import { getImageUrl } from 'utils/imageUrl'
 
 interface ProductImagesProps {
   product1: TProduct
@@ -24,7 +25,7 @@ const ProductImages = ({
     <Animated.View style={[styles.imagesContainer, fadeStyle]}>
       <View style={styles.productImageWrapper}>
         <FastImage
-          source={{ uri: product1.image }}
+          source={{ uri: getImageUrl(product1.main_image) }}
           style={styles.productImage}
           resizeMode={FastImage.resizeMode.contain}
         />
@@ -32,7 +33,7 @@ const ProductImages = ({
 
       <View style={styles.productImageWrapper}>
         <FastImage
-          source={{ uri: product2.image }}
+          source={{ uri: getImageUrl(product2.main_image) }}
           style={styles.productImage}
           resizeMode={FastImage.resizeMode.contain}
         />
